@@ -1,0 +1,14 @@
+[
+  { "day": "poniedziałek", "time": "07:00", "name": "Full Body Workout", "trainer": "Kamil", "room": "Sala A", "capacity": 12 },
+  { "day": "poniedziałek", "time": "18:30", "name": "Body Shape", "trainer": "Emilia", "room": "Sala A", "capacity": 12 },
+  { "day": "wtorek", "time": "08:00", "name": "Zdrowy kręgosłup & stretching", "trainer": "Miriam", "room": "Sala B", "capacity": 10 },
+  { "day": "wtorek", "time": "19:00", "name": "Full Body Workout", "trainer": "Tomasz", "room": "Sala A", "capacity": 12 },
+  { "day": "środa", "time": "07:00", "name": "Body Shape", "trainer": "Emilia", "room": "Sala A", "capacity": 12 },
+  { "day": "środa", "time": "18:00", "name": "Pilates", "trainer": "Miriam", "room": "Sala B", "capacity": 10 },
+  { "day": "czwartek", "time": "08:00", "name": "Zdrowy kręgosłup & stretching", "trainer": "Miriam", "room": "Sala B", "capacity": 10 },
+  { "day": "czwartek", "time": "19:00", "name": "Full Body Workout", "trainer": "Kamil", "room": "Sala A", "capacity": 12 },
+  { "day": "piątek", "time": "07:00", "name": "Full Body Workout", "trainer": "Tomasz", "room": "Sala A", "capacity": 12 },
+  { "day": "piątek", "time": "17:30", "name": "Body Shape", "trainer": "Emilia", "room": "Sala A", "capacity": 12 },
+  { "day": "sobota", "time": "10:00", "name": "Pilates", "trainer": "Miriam", "room": "Sala B", "capacity": 10 },
+  { "day": "sobota", "time": "11:30", "name": "Full Body Workout", "trainer": "Kamil", "room": "Sala A", "capacity": 12 }
+]

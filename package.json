@@ -1,0 +1,14 @@
+{
+  "name": "voice-ops-assistant",
+  "version": "0.1.0",
+  "description": "Polish voice-driven operations assistant for a fitness club: tool-calling agent, knowledge base, document and mail drafts, multi-screen panel.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test \"test/*.test.js\"",
+    "eval": "node scripts/eval.js",
+    "cli": "node scripts/cli.js"
+  }
+}

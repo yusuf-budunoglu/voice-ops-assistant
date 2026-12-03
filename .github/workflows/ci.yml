@@ -1,0 +1,21 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - name: offline eval (rules baseline must not regress)
+        run: |
+          LLM_PROVIDER=rules node scripts/eval.js > eval.log
+          tail -n 40 eval.log
+          node -e "const r=require('./results/eval-rules.json').summary; if (r.passed < 34) { console.error('rules eval regressed: '+r.passed+'/'+r.total); process.exit(1) }"

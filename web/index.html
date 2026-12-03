@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asystent klubu – panel</title>
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --line:#2a2f3a; --text:#e8eaf0; --muted:#9aa3b2; --accent:#e9b949; --ok:#5cc28a; --bad:#e06c6c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--line); }
+  header b { letter-spacing:.04em; } header small { color:var(--muted); }
+  main { display:grid; grid-template-columns: 1fr 340px; gap:16px; padding:16px 20px; max-width:1200px; margin:auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  #log { height:56vh; overflow:auto; display:flex; flex-direction:column; gap:10px; }
+  .u { align-self:flex-end; background:#243049; padding:8px 12px; border-radius:12px; max-width:80%; }
+  .a { align-self:flex-start; background:#22262f; padding:8px 12px; border-radius:12px; max-width:85%; }
+  .steps { font:12px ui-monospace, monospace; color:var(--muted); margin-top:6px; white-space:pre-wrap; }
+  form { display:flex; gap:8px; margin-top:12px; }
+  input { flex:1; padding:12px; border-radius:10px; border:1px solid var(--line); background:#11141a; color:var(--text); font-size:15px; }
+  button { padding:10px 14px; border-radius:10px; border:1px solid var(--line); background:#222733; color:var(--text); cursor:pointer; }
+  #mic { background:var(--accent); color:#111; font-weight:600; min-width:120px; }
+  #mic.on { background:var(--bad); color:#fff; }
+  h3 { margin:0 0 10px; font-size:14px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+  .draft { border-top:1px solid var(--line); padding:10px 0; font-size:13px; }
+  .draft pre { white-space:pre-wrap; font:13px system-ui; color:var(--muted); margin:6px 0; }
+  .st-approved { color:var(--ok); } .st-rejected { color:var(--bad); }
+  .screens a { display:inline-block; margin:0 6px 6px 0; color:var(--accent); }
+  .hints { color:var(--muted); font-size:13px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><b>ASYSTENT KLUBU</b><small id="model"></small></header>
+<main>
+  <section class="card">
+    <div id="log"></div>
+    <form id="f">
+      <button type="button" id="mic">🎙 Mów</button>
+      <input id="q" placeholder="np. Ile kosztuje zamrożenie karnetu?" autocomplete="off">
+      <button>Wyślij</button>
+    </form>
+    <p class="hints">Przykłady: „Pokaż grafik na jutro na ekranie 2” · „Napisz maila do anna@example.com w sprawie zamrożenia karnetu” · „Podsumuj raport-listopad.md”</p>
+  </section>
+  <aside>
+    <div class="card"><h3>Ekrany</h3><div class="screens"><a href="/screen/1" target="_blank">Ekran 1</a><a href="/screen/2" target="_blank">Ekran 2</a><a href="/screen/3" target="_blank">Ekran 3</a><a href="/screen/4" target="_blank">Ekran 4</a></div></div>
+    <div class="card" style="margin-top:16px"><h3>Szkice maili do zatwierdzenia</h3><div id="drafts"><span class="hints">Brak.</span></div></div>
+  </aside>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+const session = Math.random().toString(36).slice(2);
+// optional PANEL_TOKEN: open the panel once as /?token=..., it is kept for this tab only
+const tok = new URLSearchParams(location.search).get('token'); if (tok) { sessionStorage.setItem('panelToken', tok); history.replaceState(null, '', '/'); }
+const api = (url, opt = {}) => fetch(url, { ...opt, headers: { 'content-type': 'application/json', 'x-panel-token': sessionStorage.getItem('panelToken') || '', ...(opt.headers || {}) } }).then((r) => r.json());
+
+function add(cls, html) { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; $('#log').append(d); $('#log').scrollTop = 1e9; return d; }
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'pl-PL';
+  const v = speechSynthesis.getVoices().find((v) => v.lang.startsWith('pl')); if (v) u.voice = v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+async function ask(text) {
+  add('u', esc(text));
+  const wait = add('a', '…');
+  try {
+    const r = await api('/api/command', { method:'POST', body: JSON.stringify({ text, session }) });
+    const steps = (r.steps || []).map((s) => `→ ${s.name}(${JSON.stringify(s.args)})${s.result && s.result.error ? '  ✗ ' + s.result.error : ''}`).join('\n');
+    wait.innerHTML = esc(r.answer || r.error) + (steps ? `<div class="steps">${esc(steps)}\n${r.ms} ms</div>` : '');
+    $('#model').textContent = 'model: ' + (r.provider || '?');
+    speak(r.answer || '');
+    loadDrafts();
+  } catch (e) { wait.textContent = 'Błąd połączenia.'; }
+}
+
+async function loadDrafts() {
+  const { drafts } = await api('/api/drafts');
+  if (!drafts || !drafts.length) return;
+  $('#drafts').innerHTML = drafts.slice().reverse().map((d) => `<div class="draft"><b>${esc(d.subject)}</b><br><small>do: ${esc(d.to)}</small><pre>${esc(d.body)}</pre>` +
+    (d.status === 'awaiting_approval' ? `<button data-id="${d.id}" data-act="approve">Zatwierdź</button> <button data-id="${d.id}" data-act="reject">Odrzuć</button>` : `<span class="st-${d.status}">${d.status === 'approved' ? 'zatwierdzony' : 'odrzucony'}</span>`) + '</div>').join('');
+}
+$('#drafts').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  await api(`/api/drafts/${b.dataset.id}/${b.dataset.act}`, { method:'POST' }); loadDrafts();
+});
+
+$('#f').addEventListener('submit', (e) => { e.preventDefault(); const t = $('#q').value.trim(); if (t) { $('#q').value = ''; ask(t); } });
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR) { $('#mic').disabled = true; $('#mic').title = 'Ta przeglądarka nie obsługuje rozpoznawania mowy'; }
+else {
+  const rec = new SR(); rec.lang = 'pl-PL'; rec.interimResults = true;
+  rec.onresult = (e) => { const r = e.results[e.results.length - 1]; $('#q').value = r[0].transcript; if (r.isFinal) { const t = r[0].transcript; $('#q').value = ''; ask(t); } };
+  rec.onend = () => $('#mic').classList.remove('on');
+  $('#mic').onclick = () => { if ($('#mic').classList.contains('on')) rec.stop(); else { $('#mic').classList.add('on'); rec.start(); } };
+}
+loadDrafts();
+</script>
+</body>
+</html>

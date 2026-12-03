@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ekran</title>
+<style>
+  body { margin:0; height:100vh; display:flex; flex-direction:column; background:#0b0c10; color:#f2f2f2; font:24px/1.4 system-ui, sans-serif; }
+  header { padding:18px 32px; color:#e9b949; font-size:18px; letter-spacing:.2em; display:flex; justify-content:space-between; }
+  main { flex:1; padding:12px 48px 40px; overflow:hidden; }
+  h1 { font-size:52px; margin:0 0 24px; }
+  .row { display:grid; grid-template-columns: 140px 1fr 220px; padding:14px 0; border-bottom:1px solid #222; }
+  .row b { color:#e9b949; } .muted { color:#888; }
+  pre { white-space:pre-wrap; font:26px/1.5 system-ui; margin:0; }
+</style>
+</head>
+<body>
+<header><span id="n"></span><span id="clock"></span></header>
+<main id="m"><p class="muted">Czekam na treść…</p></main>
+<script>
+const n = location.pathname.split('/').pop();
+document.getElementById('n').textContent = 'EKRAN ' + n;
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+setInterval(() => document.getElementById('clock').textContent = new Date().toLocaleTimeString('pl-PL', { hour:'2-digit', minute:'2-digit' }), 1000);
+const m = document.getElementById('m');
+new EventSource('/events/screen/' + n).onmessage = (e) => {
+  const d = JSON.parse(e.data);
+  if (d.view === 'clear') { m.innerHTML = ''; return; }
+  if (d.view === 'schedule') {
+    m.innerHTML = `<h1>${esc(d.title)}</h1>` + (d.classes.length ? d.classes.map((c) => `<div class="row"><b>${esc(c.time)}</b><span>${esc(c.name)}</span><span class="muted">${esc(c.trainer)} · ${esc(c.room)}</span></div>`).join('') : '<p class="muted">Brak zajęć.</p>');
+    return;
+  }
+  m.innerHTML = (d.title ? `<h1>${esc(d.title)}</h1>` : '') + `<pre>${esc(d.content)}</pre>`;
+};
+</script>
+</body>
+</html>
